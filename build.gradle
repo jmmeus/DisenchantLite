@@ -1,93 +1,50 @@
 plugins {
-	id 'net.fabricmc.fabric-loom' version "${loom_version}"
-	id 'maven-publish'
+    id 'net.fabricmc.fabric-loom' version '1.19.7'
 }
 
-// These properties are set in gradle.properties
 version = project.mod_version
 group = project.maven_group
 
 base {
-	archivesName = project.archives_base_name
-}
-
-loom {
-	mods {
-		"disenchantlite" {
-			sourceSet sourceSets.main
-		}
-	}
+    archivesName = project.archives_base_name
 }
 
 repositories {
-	// Add repositories to retrieve artifacts from in here.
-	// You should only use this when depending on other mods because
-	// Loom adds the essential maven repositories to download Minecraft and libraries from automatically.
-	// See https://docs.gradle.org/current/userguide/declaring_repositories.html
-	// for more information about repositories.
-
-	maven { url 'https://maven.nucleoid.xyz' }
-}
-
-fabricApi {
-	configureDataGeneration()
+    mavenCentral()
 }
 
 dependencies {
-	minecraft "com.mojang:minecraft:${project.minecraft_version}"
-
-	// Fabric loader
-	implementation "net.fabricmc:fabric-loader:${project.loader_version}"
-
-	// Fabric API
-	implementation "net.fabricmc.fabric-api:fabric-api:${project.fabric_version}"
+    minecraft "com.mojang:minecraft:${project.minecraft_version}"
+    implementation "net.fabricmc:fabric-loader:${project.loader_version}"
+    implementation "net.fabricmc.fabric-api:fabric-api:${project.fabric_api_version}"
 }
 
-processResources {
-	inputs.property "version", project.version
-
-	filesMatching("fabric.mod.json") {
-		expand "version": project.version
-	}
+java {
+    toolchain { languageVersion = JavaLanguageVersion.of(25) }
 }
 
 tasks.withType(JavaCompile).configureEach {
-	it.options.release = 25
+    options.release = 25
+    options.encoding = 'UTF-8'
 }
 
-// Ensure Java compatibility
-java {
-	// Generate sources and javadoc jars
-	withSourcesJar()
-
-	// Java 25 is required for Minecraft 26.1+
-	toolchain.languageVersion = JavaLanguageVersion.of(25)
-	sourceCompatibility = JavaVersion.VERSION_25
-	targetCompatibility = JavaVersion.VERSION_25
+loom {
+    runs {
+        client { runDir 'run/client' }
+        server { runDir 'run/server' }
+    }
 }
 
-jar {
-	inputs.property "archivesName", project.base.archivesName
-
-	from("LICENSE") {
-		rename { "${it}_${inputs.properties.archivesName}"}
-	}
+tasks.named('processResources') {
+    inputs.property 'version', version
+    filesMatching('fabric.mod.json') { expand 'version': project.version }
+    duplicatesStrategy = DuplicatesStrategy.FAIL
 }
 
-// configure the maven publication
-publishing {
-	publications {
-		create("mavenJava", MavenPublication) {
-			artifactId = project.archives_base_name
-			from components.java
-		}
-	}
-
-	// See https://docs.gradle.org/current/userguide/publishing_maven.html for information on how to set up publishing.
-	repositories {
-		// Add repositories to publish to here.
-		// Notice: This block does NOT have the same function as the block in the top level.
-		// The repositories here will be used for publishing your artifact, not for
-		// retrieving dependencies.
-	}
+tasks.named('jar') {
+    from('LICENSE') {
+        rename { "${it}_${project.base.archivesName.get()}" }
+    }
+    preserveFileTimestamps = false
+    reproducibleFileOrder = true
 }

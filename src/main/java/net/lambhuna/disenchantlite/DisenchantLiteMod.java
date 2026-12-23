@@ -5,6 +5,7 @@ import net.fabricmc.api.ModInitializer;
 import net.fabricmc.fabric.api.command.v2.CommandRegistrationCallback;
 import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.commands.CommandSourceStack;
+import net.minecraft.commands.Commands;
 import net.minecraft.commands.arguments.EntityArgument;
 import net.minecraft.core.Holder;
 import net.minecraft.core.HolderLookup;
@@ -39,13 +40,7 @@ public class DisenchantLiteMod implements ModInitializer {
         CommandRegistrationCallback.EVENT.register((dispatcher, registryAccess, environment) -> {
             dispatcher.register(literal("disenchanttest")
                     // The command requires a permission level of 2 (operator).
-                    .requires(source -> {
-                        var perm = source.permissions();
-                        if (perm instanceof net.minecraft.server.permissions.LevelBasedPermissionSet leveled) {
-                            return leveled.level().id() >= 2;
-                        }
-                        return false;
-                    })
+                    .requires(Commands.hasPermission(new net.minecraft.server.permissions.PermissionCheck.Require(net.minecraft.server.permissions.Permissions.COMMANDS_GAMEMASTER)))
                     // Executable part for when no player is specified (targets the command runner).
                     .executes(this::runGiveTestItems)
                     // Adds a sub-command to target a specific player.
@@ -85,7 +80,7 @@ public class DisenchantLiteMod implements ModInitializer {
      * @return 1 on success.
      */
     private int giveTestItems(CommandContext<CommandSourceStack> context, ServerPlayer player) {
-        HolderLookup.Provider registryLookup = context.getSource().registryAccess();
+        HolderLookup.Provider registryLookup = context.getSource().getServer().registryAccess();
         HolderLookup<Enchantment> enchantmentWrapper = registryLookup.lookupOrThrow(Registries.ENCHANTMENT);
 
         // 1. Create the Enchanted Diamond Sword
@@ -100,7 +95,7 @@ public class DisenchantLiteMod implements ModInitializer {
         swordEnchantments.upgrade(enchantmentWrapper.getOrThrow(Enchantments.MENDING), 1);
         sword.set(DataComponents.ENCHANTMENTS, swordEnchantments.toImmutable());
         if (!player.getInventory().add(sword)) {
-            player.drop(sword, false);
+            player.drop(sword, false, net.minecraft.util.Prediction.SERVER_ONLY);
         }
 
         // 2. Create the specific Enchanted Books
@@ -155,7 +150,7 @@ public class DisenchantLiteMod implements ModInitializer {
      */
     private void insertOrDrop(ServerPlayer player, ItemStack item) {
         if (!player.getInventory().add(item)) {
-            player.drop(item, false);
+            player.drop(item, false, net.minecraft.util.Prediction.SERVER_ONLY);
         }
     }
 }
