@@ -25,8 +25,10 @@ Both operations consume books and XP levels based on enchantment rarity.
 
 ## Compatibility
 
-- Minecraft: 1.21.9 - 1.21.10
-- Fabric Loader: 0.17.3+
+- Minecraft: 26.4.1
+- Fabric Loader: 0.20.1+
+- Fabric API: 0.170.0+26.4.1
+- Java: 25
 - Server-side only (will work client-side in singleplayer too)
 
 ## License
